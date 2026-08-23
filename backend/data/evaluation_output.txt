@@ -1,0 +1,22 @@
+﻿Corpus size: 64 publications
+
+query                                           P      R     F1    P@5     AP      ms
+-------------------------------------------------------------------------------------
+chronic kidney disease dietary management    0.11   1.00   0.20   0.40   1.00     4.6
+COPD self-management                         0.14   1.00   0.25   0.60   1.00     5.5
+postural orthostatic tachycardia syndrome    0.50   1.00   0.67   0.60   0.92     5.2
+criteria led discharge                       0.18   1.00   0.31   0.80   0.89     5.7
+workplace violence hospital staff            0.25   1.00   0.40   0.80   1.00     3.9
+midwifery leadership                         0.40   1.00   0.57   0.40   0.83     1.0
+-------------------------------------------------------------------------------------
+MACRO AVERAGE                                0.26   1.00   0.40   0.60   0.94 (=MAP) 
+
+Mean response time: 4.33 ms
+
+Per-query confusion matrix (TP / FP / FN / TN):
+  chronic kidney disease dietary management  TP=2 FP=16 FN=0 TN=46
+  COPD self-management                       TP=3 FP=18 FN=0 TN=43
+  postural orthostatic tachycardia syndrome  TP=3 FP=3 FN=0 TN=58
+  criteria led discharge                     TP=4 FP=18 FN=0 TN=42
+  workplace violence hospital staff          TP=4 FP=12 FN=0 TN=48
+  midwifery leadership                       TP=2 FP=3 FN=0 TN=59

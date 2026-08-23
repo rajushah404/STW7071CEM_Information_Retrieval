@@ -1,0 +1,38 @@
+﻿[corpus] 120 documents, 3 categories
+
+[k selection]
+ k  inertia  silhouette
+ 2 104.3840      0.0384
+ 3  99.6570      0.0522
+ 4  97.5461      0.0483
+ 5  95.2530      0.0442
+ 6  92.9375      0.0453
+ 7  90.7608      0.0498
+ 8  88.3298      0.0515
+[plot] D:\New folder\cu_ir_coursework\cu_ir_coursework\data\elbow_silhouette.png
+[plot] D:\New folder\cu_ir_coursework\cu_ir_coursework\data\clusters.png
+
+[clusters]
+  0: Economics (98% pure)
+     top terms: cost, remain, price, economy, high, rate, growth, expect, report, rise
+  1: Politics (98% pure)
+     top terms: minister, say, party, government, opposition, would, two, change, new, vote
+  2: Entertainment (100% pure)
+     top terms: film, year, show, audience, work, draw, cast, three, live, two
+
+[metrics]
+{
+  "n_documents": 120,
+  "n_clusters": 3,
+  "silhouette": 0.0522,
+  "inertia": 99.657,
+  "cluster_sizes": {
+    "0": 40,
+    "1": 41,
+    "2": 39
+  },
+  "adjusted_rand_index": 0.9501,
+  "normalised_mutual_info": 0.929,
+  "homogeneity": 0.9289,
+  "completeness": 0.929
+}

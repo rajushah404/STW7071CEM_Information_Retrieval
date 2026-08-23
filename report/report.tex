@@ -1,0 +1,831 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{eso-pic}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{listings}
+\emergencystretch=2em
+
+\definecolor{coverblue}{HTML}{2E5AA8}
+
+% -- source code listings (Appendix C) ---------------------------------------
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codekeyword}{HTML}{2E5AA8}
+\definecolor{codestring}{HTML}{8A5A00}
+\definecolor{codecomment}{HTML}{6B7280}
+\definecolor{codeline}{HTML}{9CA3AF}
+\lstdefinestyle{pythoncode}{
+  language=Python,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekeyword}\bfseries,
+  stringstyle=\color{codestring},
+  commentstyle=\color{codecomment}\itshape,
+  numberstyle=\tiny\color{codeline},
+  numbers=left,
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{coverblue!40},
+  framerule=0.4pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  captionpos=t,
+  columns=fullflexible,
+  xleftmargin=1.5em,
+  aboveskip=6pt,
+  belowskip=6pt,
+  literate=
+    {—}{{-{}-}}1
+    {…}{{...}}1
+    {ñ}{{\~n}}1
+    {·}{{$\cdot$}}1,
+}
+\lstset{style=pythoncode}
+
+\hypersetup{
+  colorlinks=true, linkcolor=coverblue, urlcolor=coverblue, citecolor=coverblue,
+  pdftitle={STW7071CEM Information Retrieval Coursework Report},
+  pdfauthor={Raju Shah}
+}
+
+% -- page border on every page (matches the sample report's framed pages) ---
+\AddToShipoutPictureBG{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[coverblue, line width=1.3pt, rounded corners=6pt]
+      ([xshift=1.0cm,yshift=1.0cm]current page.south west) rectangle
+      ([xshift=-1.0cm,yshift=-1.0cm]current page.north east);
+  \end{tikzpicture}%
+}
+
+% -- coloured section headings -----------------------------------------------
+\titleformat{\section}{\color{coverblue}\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\color{coverblue}\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\color{coverblue}\normalfont\bfseries}{\thesubsubsection}{1em}{}
+
+\renewcommand{\contentsname}{\textcolor{coverblue}{Table of Contents}}
+\renewcommand{\listfigurename}{\textcolor{coverblue}{List of Figures}}
+
+\begin{document}
+
+% ============================== COVER PAGE ==================================
+% Matches the cover page style of the author's own previously submitted
+% ST7089CEM report (plain, rule-bounded title block, no decorative imagery).
+\begin{titlepage}
+\rmfamily
+\centering
+\vspace*{2.2cm}
+\includegraphics[width=0.55\textwidth]{figures/cover_assets/st7089_logo_render.png}
+
+\vspace{2.5cm}
+{\bfseries\large STW7071CEM -- Information Retrieval}
+
+\vspace{2cm}
+\rule{\textwidth}{0.5pt}
+
+\vspace{0.6cm}
+{\Huge Vertical Search Engine and\\[4pt] Document Clustering System}
+
+\vspace{0.6cm}
+\rule{\textwidth}{0.5pt}
+
+\vspace{3cm}
+\begin{minipage}[t]{0.45\textwidth}
+\raggedright
+\textbf{Student Name:}\\
+RAJU SHAH
+
+\vspace{0.8cm}
+\textbf{Student ID:}\\
+260026
+\end{minipage}%
+\begin{minipage}[t]{0.45\textwidth}
+\raggedleft
+\textbf{Submitted to:}\\
+SIDDHARTHA NEUPANE
+\end{minipage}
+\end{titlepage}
+
+% ============================ FRONT MATTER ==================================
+\newpage
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+This report documents two independent information retrieval systems built for the
+STW7071CEM coursework. Task 1 is a vertical search engine scoped to the publications
+of Coventry University's Centre for Healthcare and Community Transformation (CHCT):
+a polite crawler, a field-weighted TF-IDF inverted index, and a Flask web interface
+with ranked, clickable results. Task 2 is an unsupervised document clustering system
+that groups a 120-document corpus of Economics, Entertainment and Politics text using
+TF-IDF, latent semantic analysis and K-means, and assigns new documents to a discovered
+cluster. Both systems are evaluated quantitatively: the search engine against a set of
+hand-labelled test queries (precision, recall, F1, P@5, MAP, response time), and the
+clustering system against the true category labels it never saw during fitting
+(adjusted Rand index, normalised mutual information, homogeneity, completeness,
+silhouette). A significant obstacle is reported honestly rather than hidden: Coventry's
+PurePortal site now protects its bulk listing pages with Cloudflare Turnstile, which a
+plain-HTTP crawler cannot pass. Rather than treat that as a dead end, the crawler was
+redesigned around the pages Cloudflare does \emph{not} protect -- individual
+organisation, person and publication pages -- turning it into a breadth-first discovery
+crawl that returns a genuine, if partial, set of 64 live CHCT publications and 16
+co-authors independently confirmed as centre members from their own profile pages.
+
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+
+\newpage
+\section{Introduction and Objectives}
+
+The two tasks share a single design principle: documents and queries must be reduced
+to searchable/comparable representations through exactly the same preprocessing
+pipeline, otherwise recall silently collapses. Both systems are built without
+depending on a database server or an always-on service, so that they can be run,
+graded and re-run from a checked-out folder alone -- the entire application state is
+a handful of JSON files, a CSV file and a serialised scikit-learn pipeline
+in \texttt{backend/data/}.
+
+The objectives, taken from the assignment brief, are:
+
+\begin{itemize}
+  \item \textbf{Task 1.} Crawl Coventry University's PurePortal pages for the Centre
+  for Healthcare and Community Transformation, respecting \texttt{robots.txt};
+  extract title, authors, year and links for every publication with at least one
+  CHCT co-author; build an index; and serve ranked results with clickable links
+  through a search interface.
+  \item \textbf{Task 2.} Collect 100+ short documents spanning three categories
+  (Economics, Entertainment, Politics); cluster them with a standard unsupervised
+  method; and use the fitted model to classify a new, unseen document into one of
+  the discovered clusters.
+\end{itemize}
+
+\section{Task 1: Vertical Search Engine}
+
+\subsection{System Architecture and Crawl Design}
+
+The pipeline is deliberately simple and has no external service dependency. All of
+it lives under \texttt{backend/}: a crawler (\texttt{src/crawler.py}) writes two
+JSON files, \texttt{data/publications.json} and \texttt{data/members.json}; an
+indexer (\texttt{src/indexer.py}) turns \texttt{publications.json} into an inverted
+index, \texttt{data/index.json}; and a query processor (\texttt{src/search.py})
+scores queries against that index. A Flask JSON API (\texttt{app.py}) is the only
+consumer that needs both files loaded at once, and it is a thin layer over
+\texttt{SearchEngine} and \texttt{DocumentClusterer} that translates their results
+to JSON -- it contains no retrieval logic of its own.
+
+The crawl does not walk a paginated listing at all -- \S\ref{sec:cloudflare} explains
+why -- but performs a breadth-first discovery walk over the bipartite
+publication$\leftrightarrow$author graph, seeded from the centre's own landing page:
+
+\begin{enumerate}
+  \item Fetch \texttt{config.ORG\_URL}. Its ``Research output'' preview seeds an
+  initial batch of publication URLs.
+  \item Fetch each publication's own detail page for the full title, abstract, year,
+  journal and author list, and queue every linked author's profile page.
+  \item Fetch each author's profile page. This does two things at once: it confirms
+  \emph{real} CHCT membership by checking for an explicit link to
+  \texttt{config.ORG\_URL} under ``Organisational Units'' on that person's own page --
+  rather than assuming it -- and it surfaces a few more of that person's own
+  publications, which get queued in turn.
+  \item Repeat until both queues drain or \texttt{config.MAX\_CRAWL\_REQUESTS} is hit.
+\end{enumerate}
+
+A publication is only kept in the final dataset once at least one of its authors has
+been independently confirmed, via their own profile page, to belong to the centre --
+which satisfies the assignment's ``at least one CHCT co-author'' requirement more
+strongly than the original design, since membership is verified per publication
+rather than inferred from a separately-crawled roster that could go stale.
+Each kept record still keeps every author exactly as scraped -- including external,
+non-CHCT co-authors -- and separately records \texttt{centre\_authors}, the confirmed
+subset, so that neither piece of information is lost.
+
+\paragraph{Politeness.} \texttt{PoliteSession} (in \texttt{backend/src/crawler.py}) is the
+single object every request passes through. \texttt{robots.txt} is parsed once at
+start-up; every URL is checked against it with \texttt{can\_fetch} before being
+requested, and any \texttt{Crawl-delay} directive it specifies is honoured as a floor
+on the crawler's own delay -- PurePortal specifies 5 seconds, which this crawl
+honoured for all 90 requests it made. Every request carries a descriptive
+\texttt{User-Agent} naming the project and a contact address
+(\texttt{config.CONTACT\_EMAIL}). Failed requests back off exponentially on 5xx
+responses and respect \texttt{Retry-After} on 429, rather than retrying immediately.
+The discovery walk is bounded by \texttt{config.MAX\_CRAWL\_REQUESTS} (90) as a hard
+safety stop, so one run cannot turn into an unbounded crawl of the whole site.
+
+\paragraph{Incremental storage.} \texttt{merge\_and\_save()} merges a fresh crawl into
+whatever is already on disk by \texttt{publication\_url}: a publication seen before
+keeps its original \texttt{first\_seen} timestamp and only has \texttt{last\_seen}
+and its content refreshed, while a new publication is added with both timestamps set
+to now. This makes a scheduled weekly re-crawl (\texttt{backend/scripts/scheduler.py}) a
+genuine incremental update rather than a full rebuild, and a crawl summary is appended
+to \texttt{backend/data/crawl\_log.txt} on every run for the \texttt{/status} page to display.
+
+\subsection{An Obstacle: Cloudflare Protection, and How the Crawl Adapted}
+\label{sec:cloudflare}
+
+An early version of this crawler walked exactly the two listing endpoints PurePortal's
+own URL structure suggests: the centre's \texttt{/persons/} listing and its
+\texttt{/publications/} listing. Running \texttt{backend/scripts/inspect\_page.py} against
+either returns an HTTP 403 on every request. Inspecting the response headers directly
+(independently of any of this project's code, with a bare \texttt{curl}) confirms why:
+
+\begin{verbatim}
+HTTP/1.1 403 Forbidden
+Server: cloudflare
+Cf-Mitigated: challenge
+Content-Security-Policy: ... script-src ... https://challenges.cloudflare.com ...
+\end{verbatim}
+
+Both listings are now served behind Cloudflare Turnstile \cite{cloudflare2023turnstile},
+a JavaScript-based challenge that a plain \texttt{requests.Session} cannot solve.
+Systematically probing further (still with plain \texttt{curl}, no crawler code
+involved) turned up the property this crawler is now built around: Cloudflare is
+blocking specifically the \emph{bulk-listing} pages -- the ones a scraper would use to
+enumerate everything -- while every \emph{individual} content page keeps returning
+\texttt{200 OK}: the organisation's own landing page, every person's own profile page,
+and every publication's own detail page. A person's own \texttt{/publications/}
+sub-listing is blocked the same way the org's is; their profile page itself is not.
+
+This is exactly the gap \texttt{backend/src/crawler.py}'s discovery walk (\S2.1) is designed
+to fit through. Running it for real, at the politeness delay robots.txt requires,
+consuming 90 requests over roughly eight minutes, discovered 73 candidate pages
+reachable from the centre's landing page and each other; 8 of those were other
+PurePortal record types that use the same listing markup as a publication but are not
+one (an invited talk, a project, two prizes, and a press clipping), which
+\texttt{parse\_publications()} now filters out by requiring \texttt{/en/publications/}
+in the URL. The remaining 64 are genuine CHCT publications, each with at least one
+author independently confirmed, from that author's own profile page, to list the
+centre under ``Organisational Units'' -- 16 such members in total. This is
+necessarily a \emph{partial} view of the centre's true output: there is no way to page
+through ``all of it'' without hitting a blocked endpoint, and \texttt{MAX\_CRAWL\_REQUESTS}
+(90) is a deliberate, disclosed bound rather than a claim of completeness -- the crawl
+log recorded 1 publication and 25 authors still queued when the budget was reached.
+Every figure and metric in the remainder of \S\ref{sec:cloudflare}--\S\ref{sec:task1-discussion}
+is produced by running the unmodified indexing, search and evaluation code against
+this real, live 64-publication corpus.
+
+This is reported here in full rather than glossed over: the application's own footer
+(Figure~\ref{fig:search-home}) states plainly that the data is real but partial, crawled
+by individual-page discovery rather than the site's own bulk listings, and the
+\texttt{/status} page (Figure~\ref{fig:status}) shows the actual crawl history entry
+this run produced.
+
+\subsection{Preprocessing Pipeline}
+
+\texttt{backend/src/preprocessing.py} is imported by both Task 1 and Task 2, and by the query
+processor, so that a query term and the corresponding term in a stored document are
+guaranteed to reduce to the same token. The pipeline is: Unicode
+de-accenting and case folding $\rightarrow$ punctuation stripping $\rightarrow$
+tokenisation (NLTK's tokenizer, or a regex fallback) $\rightarrow$ stop-word removal
+(NLTK's English stop-word list plus five domain stop words -- \emph{university},
+\emph{coventry}, \emph{publication}, \emph{paper}, \emph{study} -- that appear in
+almost every CHCT record and therefore carry no discriminating power)
+$\rightarrow$ part-of-speech-aware WordNet lemmatisation. If NLTK or its corpora
+are unavailable (for instance, an offline machine), the module degrades gracefully to
+a regex tokeniser, a built-in stop-word list, and a light suffix-stripping
+lemmatiser, so the rest of the system continues to function, only with reduced
+normalisation quality.
+
+\subsection{Indexing and Ranking}
+
+\texttt{backend/src/indexer.py} builds a single inverted index, \texttt{postings} -- for
+each term, a mapping from document id to that document's weighted term frequency --
+over four weighted fields per publication -- title, authors, abstract (abstract text,
+journal name and publication type concatenated), and year -- using the field weights
+in Table~\ref{tab:field-weights}. A term occurring in the title therefore counts three
+times as strongly as the same term in the abstract, which matches how a human searcher
+reads a publication list: the title is what is actually read first.
+
+\begin{table}[H]
+\centering
+\caption{Field weights applied before term frequencies are accumulated.}
+\label{tab:field-weights}
+\begin{tabular}{lc}
+\toprule
+Field & Weight \\
+\midrule
+Title & 3.0 \\
+Authors & 2.0 \\
+Abstract (+ journal + type) & 1.0 \\
+Year & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Term weighting follows the classic \texttt{lnc.ltc} scheme \cite{salton1988termweighting,manning2008introduction}:
+document-side term frequency is logarithmically damped,
+$1 + \log_{10}(\text{weighted count})$, and stored in the postings list \emph{without}
+inverse document frequency baked in. IDF is instead applied at query time as a
+smoothed variant, $\log_{10}(1 + N/df)$, which -- unlike the textbook
+$\log_{10}(N/df)$ -- never collapses to zero, so a term that happens to appear in
+every document in a small collection still contributes a little to the score rather
+than being silently discarded. Keeping IDF out of the stored postings is also what
+makes the incremental update in \texttt{InvertedIndex.update()} cheap: adding one new
+publication changes $N$ and every term's document frequency, but only that one
+document's own postings need to be rewritten, not the whole index.
+
+Query-time scoring (\texttt{backend/src/search.py}) is cosine similarity between the query
+vector and each document vector over this same \texttt{lnc.ltc} weighting, with three
+refinements layered on top:
+
+\begin{itemize}
+  \item \textbf{Phrase bonus.} A document whose title or author string contains the
+  raw query verbatim receives a fixed additive bonus, so an exact match for
+  ``community transformation'' outranks a document that merely contains both words
+  far apart.
+  \item \textbf{Coverage scaling.} The base score is scaled by
+  $0.6 + 0.4 \times \text{(fraction of query terms matched)}$, which approximates
+  Boolean AND behaviour -- documents matching every query term are preferred -- without
+  discarding documents that match only some terms outright, unlike a hard AND filter
+  would.
+  \item \textbf{Recency tie-break.} Equal scores are ordered by publication year,
+  newest first, matching what a user expects from a scholarly search interface when
+  relevance is otherwise indistinguishable.
+\end{itemize}
+
+The query language also supports quoted \texttt{"exact phrases"}, an explicit
+\texttt{AND} to require every term, and a leading \texttt{-} (or \texttt{NOT}) to
+exclude documents containing a term, implemented in
+\texttt{SearchEngine.parse\_query()}.
+
+\subsection{Search Interface}
+
+\texttt{backend/app.py} is a Flask JSON API with no pages of its own -- every route
+returns data, not HTML. The interface a user actually sees is a separate React
+(Vite) single-page application in \texttt{frontend/}, which fetches from that API
+and renders a Google Scholar-style home page (Figure~\ref{fig:search-home}), a
+paginated results page that highlights matched query stems in each snippet and
+shows the score and term-coverage percentage for every result
+(Figure~\ref{fig:search-results}), and a status page reporting index size,
+vocabulary size and crawl history (Figure~\ref{fig:status}). The same
+\texttt{/api/search} endpoint the frontend calls is also what
+\texttt{backend/scripts/evaluate.py} calls, so the same ranking code path is exercised
+whether a human or the evaluation script is querying. Every title and every author
+name in a result is a clickable link -- to the publication's PurePortal page and to
+the author's profile page respectively -- satisfying the brief's requirement that
+results be clickable rather than copy-paste text, for free, since results are
+simply anchor tags.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/search_home.jpg}
+  \caption{The search home page, showing real corpus statistics (64 publications, 16 confirmed centre members) and the partial-crawl disclosure in the footer.}
+  \label{fig:search-home}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/search_results.jpg}
+  \caption{Ranked results for the query \emph{COPD self-management} against the real crawled corpus, with matched-term highlighting, per-result score and term-coverage percentage; all three genuinely relevant papers rank in the top three.}
+  \label{fig:search-results}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/status_page.jpg}
+  \caption{The status page, reporting the real crawl's index size, vocabulary, and crawl-history entry (64 crawled, 64 new, 16 members).}
+  \label{fig:status}
+\end{figure}
+
+\subsection{Evaluation}
+\label{sec:task1-eval}
+
+Because the corpus is a real but small, fully-read 64-publication crawl
+(\S\ref{sec:cloudflare}), relevance judgements for evaluation were made by direct
+inspection of every title and abstract rather than by any automatic lexical rule --
+with a corpus this size and this well understood, a hand judgement is both feasible
+and more trustworthy than a keyword-overlap heuristic that would evaluate the engine
+against itself. \texttt{backend/scripts/evaluate.py} defines six test queries, chosen to match
+real topic clusters actually present in the crawled data (chronic disease
+self-management, a named clinical syndrome, a hospital-policy topic, and so on),
+against this hand-labelled ground truth, and computes precision, recall, F1, precision
+at 5 (P@5), average precision (whose mean across queries is the Mean Average
+Precision, MAP), and end-to-end response time, warming the pipeline up with one
+throwaway query first so the reported timings are not dominated by one-off
+lemmatiser/POS-tagger initialisation cost. Results are reproduced in
+Table~\ref{tab:eval-results}.
+
+\begin{table}[H]
+\centering
+\caption{Search evaluation results over six test queries against hand-labelled relevance judgements (64-publication real crawled corpus).}
+\label{tab:eval-results}
+\begin{tabular}{lccccc}
+\toprule
+Query & P & R & F1 & P@5 & AP \\
+\midrule
+chronic kidney disease dietary management  & 0.11 & 1.00 & 0.20 & 0.40 & 1.00 \\
+COPD self-management                       & 0.14 & 1.00 & 0.25 & 0.60 & 1.00 \\
+postural orthostatic tachycardia syndrome  & 0.50 & 1.00 & 0.67 & 0.60 & 0.92 \\
+criteria led discharge                     & 0.18 & 1.00 & 0.31 & 0.80 & 0.89 \\
+workplace violence hospital staff          & 0.25 & 1.00 & 0.40 & 0.80 & 1.00 \\
+midwifery leadership                       & 0.40 & 1.00 & 0.57 & 0.40 & 0.83 \\
+\midrule
+\textbf{Macro average (MAP = mean AP)} & \textbf{0.26} & \textbf{1.00} & \textbf{0.40} & \textbf{0.60} & \textbf{0.94} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mean end-to-end response time across the six queries was 4.33\,ms, for an in-memory
+inverted index over 64 documents and 2{,}586 vocabulary terms -- the interesting number
+here is not the absolute latency, which will not generalise to a full, unblocked
+crawl of the centre's real output, but that the architecture (one dictionary lookup
+per query term, rather than a full document scan) is the right shape to stay fast as
+the corpus grows, since only the postings lists of the query's own terms are ever
+touched.
+
+Recall is exactly 1.0 for every query: \texttt{search()} defaults to
+\texttt{top\_k=200}, so on a 64-document corpus every scored document is returned and
+the ranking quality lives entirely in \emph{where} a relevant document sits, not
+whether it is returned at all -- which is exactly why precision, not recall, is the
+more informative number here, and why P@5 (which does penalise a relevant document
+for sitting outside the top 5) is included alongside it. Precision varies more than
+threefold across queries in a way that tracks how topically narrow each query is:
+\emph{postural orthostatic tachycardia syndrome} names a specific clinical condition
+that few other records in the corpus touch on at all (P=0.50), while
+\emph{chronic kidney disease dietary management} sits inside a much larger cluster of
+self-management and dietetics papers that share vocabulary without being about the
+same condition (P=0.11) -- both are working correctly; the corpus simply contains more
+plausible near-misses for the second query than the first.
+
+The confusion matrix (true positive / false positive / false negative / true negative,
+using the top-200 results as ``retrieved'' and the remainder of the 64-document corpus
+as the true-negative pool) for each query is in \texttt{backend/data/evaluation\_output.txt}
+and confirms this: false negatives are zero for every query, while false positives --
+topically adjacent but not truly relevant documents retrieved with a low score -- are
+the entire source of precision loss, which is the expected trade-off of a soft,
+coverage-scaled ranking function rather than a hard Boolean filter.
+
+\subsection{Discussion and Limitations}
+\label{sec:task1-discussion}
+
+\begin{itemize}
+  \item \textbf{Coverage, not correctness, is what's partial.} As documented in
+  \S\ref{sec:cloudflare}, the 64 publications indexed here are genuine, live CHCT
+  output, not synthetic data -- but they are not \emph{all} of it, and the crawl log
+  shows requests were still queued when the budget was reached. The evaluation numbers
+  in \S\ref{sec:task1-eval} are a real measurement of ranking quality over this corpus,
+  but a larger crawl (a higher \texttt{MAX\_CRAWL\_REQUESTS}, or several incremental
+  runs accumulated via \texttt{merge\_and\_save()}) would be needed before drawing any
+  conclusion about the centre's output as a whole.
+  \item \textbf{Vocabulary mismatch.} The inverted index only has postings for terms
+  that survive tokenisation and lemmatisation exactly as the query does. A query term
+  that lemmatises slightly differently from its intended match in a document
+  contributes nothing to that document's score -- no case in
+  Table~\ref{tab:eval-results} actually missed a relevant document this way, since
+  \texttt{top\_k=200} on a 64-document corpus makes exact recall failures rare, but the
+  risk remains latent in any exact-term inverted index and is a known advantage of
+  methods with a semantic component (e.g.\ the LSA step used in Task 2) over this one.
+  \item \textbf{Author name variants.} The same real person is sometimes rendered under
+  different name strings across different publication pages (e.g.\ ``Gemma Pearce'' on
+  one record, ``Pearce, G.'' on another) since \texttt{parse\_publication\_detail()}
+  takes the linked anchor text verbatim. This does not affect \texttt{centre\_authors}
+  correctness, which is resolved by profile URL, but a name-based display or search
+  feature would need to dedupe by profile URL too, not by name string -- the home
+  page's member count (Figure~\ref{fig:search-home}) was in fact fixed during
+  development to do exactly this after it initially over-counted 16 real people as 26.
+\end{itemize}
+
+\section{Task 2: Document Clustering}
+
+\subsection{Data Collection}
+
+\texttt{backend/data/documents.csv} holds 120 short documents, 40 per category
+(Economics, Entertainment, Politics), with columns \texttt{doc\_id, text, category,
+source}. The shipped text is original writing produced for this coursework rather
+than scraped news copy, specifically to avoid any risk of reproducing copyrighted
+article bodies in a submitted assignment; \texttt{backend/scripts/build\_corpus.py} generates
+it, and each row's \texttt{source} column records that provenance. The project's
+\texttt{crawl.py}-equivalent path for pulling real BBC/Guardian articles instead is
+documented but was not the path used to produce the corpus evaluated here.
+
+\subsection{Preprocessing and Feature Extraction}
+
+Documents go through the same \texttt{backend/src/preprocessing.py} pipeline used by Task 1
+(\S3.3), then a scikit-learn \texttt{TfidfVectorizer} \cite{pedregosa2011scikitlearn}
+with unigrams and bigrams, sub-linear term-frequency scaling, and document-frequency
+bounds ($\texttt{min\_df}=2$, $\texttt{max\_df}=0.5$) that drop terms too rare or too
+common to discriminate between the three categories.
+
+\subsection{Clustering Methodology}
+
+Raw TF-IDF vectors over a corpus of short documents are extremely sparse, to the point
+that almost every pair of documents is near-orthogonal in the raw term space and
+K-means has essentially nothing to separate. The pipeline therefore projects the
+TF-IDF matrix through Truncated SVD (latent semantic analysis,
+\cite{deerwester1990indexing}) to 40 dense components, then L2-normalises each
+document vector before clustering. L2 normalisation after SVD is what makes ordinary
+Euclidean K-means \cite{lloyd1982leastsquares} behave as \emph{spherical} K-means:
+minimising squared Euclidean distance between unit vectors is equivalent to
+maximising their cosine similarity, so the clustering step effectively groups
+documents by topic direction rather than by raw magnitude. K-means itself is run with
+k-means++ seeding \cite{arthur2007kmeanspp} and 25 random restarts
+(\texttt{n\_init=25}), keeping the lowest-inertia solution, to reduce sensitivity to
+an unlucky initial seed.
+
+Critically, the true \texttt{category} column is never passed to \texttt{fit()} --
+clustering is entirely unsupervised. Category labels are used only \emph{after}
+fitting, for two purposes: naming each discovered cluster by majority vote
+(\texttt{\_name\_clusters()}), and evaluating how well the unsupervised clusters agree
+with the known categories.
+
+\subsection{Choosing $k$}
+
+\texttt{choose\_k()} scans $k \in \{2, \dots, 8\}$, fitting a full TF-IDF $\to$ LSA
+$\to$ K-means pipeline at each value and recording both inertia (the elbow method) and
+mean silhouette width \cite{rousseeuw1987silhouettes}. Table~\ref{tab:k-scan} and
+Figure~\ref{fig:elbow} reproduce the scan actually run for this corpus.
+
+\begin{table}[H]
+\centering
+\caption{Elbow and silhouette scan across candidate values of $k$.}
+\label{tab:k-scan}
+\begin{tabular}{ccc}
+\toprule
+$k$ & Inertia & Silhouette \\
+\midrule
+2 & 104.38 & 0.0384 \\
+\textbf{3} & \textbf{99.66} & \textbf{0.0522} \\
+4 & 97.55 & 0.0483 \\
+5 & 95.25 & 0.0442 \\
+6 & 92.94 & 0.0453 \\
+7 & 90.76 & 0.0498 \\
+8 & 88.33 & 0.0515 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/elbow_silhouette.png}
+  \caption{Elbow (left) and silhouette (right) analysis across $k=2\ldots8$; the silhouette curve peaks at $k=3$.}
+  \label{fig:elbow}
+\end{figure}
+
+Silhouette width peaks at $k=3$, which is also, reassuringly, the true number of
+categories in the corpus -- the unsupervised signal and the ground truth agree, even
+though the ground truth was never shown to the model. This is the justification used
+for the hardcoded \texttt{N\_CLUSTERS = 3} in \texttt{backend/config.py}, rather than treating
+3 as a foregone conclusion because it happens to match the known category count: in a
+setting where the true number of categories is genuinely unknown, this same elbow/silhouette
+scan is the procedure that would be used to choose $k$.
+
+\subsection{Results}
+
+Fitting $k=3$ on the full corpus produces three clusters that align almost perfectly
+with the true categories (Table~\ref{tab:cluster-purity}), each named automatically by
+majority vote and each with a clearly interpretable set of top terms recovered from
+its centroid.
+
+\begin{table}[H]
+\centering
+\caption{Cluster composition and purity against true category labels.}
+\label{tab:cluster-purity}
+\begin{tabular}{clcl}
+\toprule
+Cluster & Majority label & Purity & Top terms \\
+\midrule
+0 & Economics    & 98\%  & cost, remain, price, economy, high, rate, growth \\
+1 & Politics     & 98\%  & minister, say, party, government, opposition, vote \\
+2 & Entertainment & 100\% & film, year, show, audience, work, draw, cast \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/clusters.png}
+  \caption{The three discovered clusters projected onto the first two LSA components.}
+  \label{fig:clusters}
+\end{figure}
+
+The top terms recovered for each cluster are exactly what a human would expect for
+its named category, which is a useful sanity check independent of any numeric metric:
+a cluster is not just statistically separated from the others, its defining vocabulary
+is semantically coherent.
+
+\subsection{Evaluation}
+
+Because the true category is known for every document (even though it was withheld
+from \texttt{fit()}), cluster quality can be evaluated directly against it, in addition
+to the label-free silhouette score. Table~\ref{tab:cluster-metrics} reports the full
+metric set computed by \texttt{DocumentClusterer.evaluate()}.
+
+\begin{table}[H]
+\centering
+\caption{Clustering evaluation metrics, $k=3$, full 120-document corpus.}
+\label{tab:cluster-metrics}
+\begin{tabular}{lc}
+\toprule
+Metric & Value \\
+\midrule
+Silhouette (cosine, via L2-normalised LSA space) & 0.0522 \\
+Inertia & 99.657 \\
+Adjusted Rand Index \cite{hubert1985comparing} & 0.9501 \\
+Normalised Mutual Information & 0.9290 \\
+Homogeneity & 0.9289 \\
+Completeness & 0.9290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The silhouette score is small in absolute terms, which is typical of text clustering in
+a still fairly high-dimensional (40-component) space where clusters are directionally
+separated rather than compactly separated by Euclidean distance -- what matters here is
+its \emph{relative} value across $k$ (it peaks at the correct $k$, Table~\ref{tab:k-scan}),
+not its absolute magnitude. The label-aware metrics, by contrast, are unambiguously
+strong: an adjusted Rand index of 0.95 and homogeneity/completeness both above 0.92
+indicate that the unsupervised clusters recovered the true category structure almost
+exactly, with only a small number of documents (2 in Economics, 1 in Politics; see
+Table~\ref{tab:cluster-purity} and \texttt{backend/data/clustering\_output.txt}) placed in a
+cluster other than their nominal category.
+
+\subsection{Classifying a New Document}
+
+\texttt{predict\_cluster()}/\texttt{DocumentClusterer.predict()} is the coursework's
+required ``assign an unseen document to a cluster'' deliverable. A new document is
+pushed through the \emph{already-fitted} vectoriser, SVD projection and normaliser --
+no refitting occurs -- and assigned to the nearest centroid by cosine similarity (which,
+as in \S3.3, is equivalent to Euclidean distance in this L2-normalised space). A small-
+temperature softmax over each centroid's similarity produces an interpretable
+confidence score for every cluster, not just the winning one.
+
+Figure~\ref{fig:classify} shows this in the running application: the sentence
+\emph{``The prime minister faced questions from opposition MPs over the new spending
+plans announced this week''} -- written specifically for this test and present nowhere
+in the training corpus -- is assigned to the Politics cluster with 96.0\% confidence
+and a cosine similarity of 0.5585 to that cluster's centroid, correctly separated from
+the Economics (1.0\%) and Entertainment (3.0\%) clusters.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/clusters_classify.jpg}
+  \caption{Classification of an unseen sentence, correctly assigned to the Politics cluster.}
+  \label{fig:classify}
+\end{figure}
+
+\subsection{Discussion and Limitations}
+
+\begin{itemize}
+  \item \textbf{Fixed vocabulary at inference time.} Because \texttt{predict()} does
+  not refit the vectoriser, any word in a new document that never appeared in the
+  training corpus is silently dropped rather than contributing to the prediction. This
+  is the correct behaviour for a fixed, deployed model, but it does mean prediction
+  quality degrades on new documents written in vocabulary very different from the
+  training corpus's (e.g.\ heavy jargon in a specialist sub-topic never seen in
+  training).
+  \item \textbf{$k=3$ is also the known answer.} The elbow/silhouette scan
+  (\S3.4) independently supports $k=3$, but this coursework's corpus was built with
+  exactly three categories in mind, so the scan is not being asked a genuinely open
+  question. A real deployment with an unknown true number of topics would need to
+  treat the same scan's result with correspondingly more caution.
+  \item \textbf{Corpus size and length.} At 120 documents of a few sentences each,
+  this is a small corpus by clustering standards. The LSA projection step exists
+  specifically to compensate for the sparsity this creates; a larger and longer corpus
+  would likely need less of that compensation, and might tolerate a larger number of
+  LSA components without losing the separation seen here.
+\end{itemize}
+
+\section{A Shared Limitation, and What Would Address It}
+
+Both systems currently rely on \texttt{nltk.download(...)} succeeding at import time to
+reach full preprocessing quality, and both fall back to a lower-quality
+regex/suffix-stripping pipeline if it does not. This shared dependency is a single
+point of fragility across otherwise-independent codebases: any machine without
+network access on first run, or with a corporate proxy blocking NLTK's download
+servers, silently degrades \emph{both} systems' text normalisation in the same way,
+which could mask an actual regression in one system as ``just the NLTK fallback again''
+during debugging. The most direct fix is to vendor the small set of required NLTK
+corpora (stopwords, WordNet, the Punkt tokenizer and the averaged-perceptron
+POS tagger) into the repository itself, so that \texttt{nltk.data.find()} succeeds
+offline and the higher-quality lemmatisation path is always the one actually
+exercised, in development as much as in grading.
+
+\section{Conclusion}
+
+Both coursework objectives are met by working, evaluated systems, and Task 1 in
+particular ends up demonstrating something beyond the brief's original scope: not just
+a search engine, but a crawler that adapted around a real anti-scraping obstacle
+rather than being defeated by it. Task 1's field-weighted inverted index,
+cosine-similarity ranking and Flask interface run end to end against 64 real,
+live CHCT publications independently verified via each co-author's own profile page
+(16 confirmed centre members), and are quantitatively evaluated (macro-averaged
+precision 0.26, recall 1.00, F1 0.40, MAP 0.94 over six hand-labelled test queries).
+The one real-world obstacle encountered -- PurePortal's Cloudflare Turnstile
+protection of its bulk listing pages -- is reported in full: what it blocks, what it
+does not, and exactly how the crawl's discovery strategy was built around that gap.
+Task 2's TF-IDF/LSA/K-means pipeline recovers the true three-category structure of its
+120-document corpus almost exactly (adjusted Rand index 0.95) without ever seeing the
+category labels during fitting, and correctly classifies unseen documents through the
+same fitted pipeline. The clearest direction for further work on Task 1 is to grow
+coverage rather than change approach: a higher \texttt{MAX\_CRAWL\_REQUESTS}, or
+several incremental runs accumulated through the existing \texttt{merge\_and\_save()}
+logic, would recover more of the centre's true output through the same discovery
+walk, since nothing about the ranking, indexing or evaluation code is specific to the
+64 publications it happened to be exercised against here.
+
+\newpage
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\newpage
+\section*{Appendix}
+\addcontentsline{toc}{section}{Appendix}
+
+\subsection*{A. Project layout}
+
+This matches the root folder actually submitted (also the git repository root):
+
+\begin{verbatim}
+STW7071CEM_Information_Retrieval/
+  RUNBOOK.md                        step-by-step instructions to run and demo it
+  backend/                          Flask JSON API -- no pages of its own
+    app.py                          the API: /api/stats, /api/search,
+                                     /api/clusters, /api/cluster, /api/status
+    config.py                       all tunable settings, incl. CONTACT_EMAIL
+    requirements.txt
+    src/
+      preprocessing.py              shared tokenise/normalise/lemmatise pipeline
+      crawler.py                    discovery-based PurePortal crawler (Task 1)
+      indexer.py                    field-weighted inverted index (Task 1)
+      search.py                     query parsing + cosine ranking (Task 1)
+      clustering.py                 TF-IDF + LSA + K-means pipeline (Task 2)
+    scripts/
+      inspect_page.py               crawl entry-point diagnostic
+      run_crawl.py                  one crawl + index refresh
+      scheduler.py                  weekly scheduled crawl
+      build_sample_publications.py  earlier hand-built stand-in, superseded
+                                     by the real crawl (kept for reference)
+      evaluate.py                   P/R/F1/P@5/MAP evaluation (Task 1)
+    data/                           generated: publications.json, index.json,
+                                     documents.csv, cluster_model.joblib, plots
+  frontend/                         React (Vite) app -- the UI, calling the
+                                     backend's JSON API (see Section 2.5)
+  report/                           this report: report.tex, references.bib,
+                                     report.pdf, figures/
+\end{verbatim}
+
+\subsection*{B. Where each result in this report comes from}
+
+\begin{itemize}
+  \item Table~\ref{tab:eval-results} and the response-time figure
+  (\S\ref{sec:task1-eval}) come from \texttt{backend/scripts/evaluate.py}. Its
+  full output is archived in \texttt{backend/data/evaluation\_output.txt}.
+  \item Table~\ref{tab:k-scan}, Table~\ref{tab:cluster-purity} and
+  Table~\ref{tab:cluster-metrics}, and Figures~\ref{fig:elbow}--\ref{fig:clusters},
+  come from \texttt{backend/src/clustering.py}. Its full output is archived in
+  \texttt{backend/data/clustering\_output.txt}.
+  \item Figures~\ref{fig:search-home}, \ref{fig:search-results}, \ref{fig:status}
+  and \ref{fig:classify} are screenshots of the running application, taken
+  against the real 64-publication crawl described in \S\ref{sec:cloudflare}.
+  The full crawl transcript is archived in \texttt{backend/data/crawl\_run\_log.txt}.
+\end{itemize}
+
+\subsection*{C. Source code}
+
+The algorithmic core of the backend -- the code that actually implements and
+evaluates Task 1 and Task 2, rather than the Flask routing, configuration and
+one-off orchestration scripts around it (all still in \texttt{backend/} and
+described in Sections~2 and~3, just not reproduced here since they contain no
+retrieval or clustering logic of their own). Every listing below is the
+literal file content, not a transcription -- line numbers are included so
+specific lines can be referenced directly from the discussion above.
+
+\clearpage
+\subsubsection*{C.1 \quad src/preprocessing.py -- shared text pipeline}
+\lstinputlisting[caption={backend/src/preprocessing.py}]{code/src/preprocessing.py}
+
+\clearpage
+\subsubsection*{C.2 \quad src/crawler.py -- discovery-based crawler}
+\lstinputlisting[caption={backend/src/crawler.py}]{code/src/crawler.py}
+
+\clearpage
+\subsubsection*{C.3 \quad src/indexer.py -- inverted index}
+\lstinputlisting[caption={backend/src/indexer.py}]{code/src/indexer.py}
+
+\clearpage
+\subsubsection*{C.4 \quad src/search.py -- query processing and ranking}
+\lstinputlisting[caption={backend/src/search.py}]{code/src/search.py}
+
+\clearpage
+\subsubsection*{C.5 \quad src/clustering.py -- Task 2 pipeline}
+\lstinputlisting[caption={backend/src/clustering.py}]{code/src/clustering.py}
+
+\clearpage
+\subsubsection*{C.6 \quad scripts/evaluate.py -- Task 1 evaluation}
+\lstinputlisting[caption={backend/scripts/evaluate.py}]{code/scripts/evaluate.py}
+
+\end{document}

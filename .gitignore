@@ -1,0 +1,25 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Node / React frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+npm-debug.log*
+
+# LaTeX build artifacts (report.pdf itself is committed, these are not)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.lof
+report/*.log
+report/*.out
+report/*.toc
+
+# OS junk
+.DS_Store
+Thumbs.db

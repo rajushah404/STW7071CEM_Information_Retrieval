@@ -1,0 +1,117 @@
+﻿Target : https://pureportal.coventry.ac.uk/en/organisations/centre-for-healthcare-and-community-transformation
+Agent  : CU-IR-Coursework-Crawler/1.0 (+STW7071CEM student project; contact: raju.shah@cemc.com.np)
+[robots] loaded https://pureportal.coventry.ac.uk/robots.txt
+[robots] crawl-delay in force: 5.0s
+[seed] 12 publications from the org landing page
+[publication 1] A Cross-Sectional Study of Postgraduate Students' Mental Well-Being: E
+[publication 2] A digital yoga-based 'Pause Grow Reflect' intervention for postgraduat
+[publication 3] Age-and sex-specific percentile curves for the Test of Gross Motor Dev
+[publication 4] Developing Research Engagement for Happy Healthy Lives
+[publication 5] Research Matters: Creating Impact, Changing Live
+[publication 6] Recovery Beyond Survival
+[publication 7] Challenging midwifery - surviving and thriving
+[publication 8] EDUCATION POSTER PRIZE
+[publication 9] Poster - 2nd place in "Research That Transforms and Improves Practice"
+[publication 10] Two Nominations for Supervisor of the Year Award at Coventry Universit
+[publication 11] Exploration of the action of M3 on bacterial growth, inflammation and 
+[publication 12] Coventry University student showcases AI virtual patient at internatio
+[author 1] Celine Brookes-Smith (CHCT member)
+[publication 13] A button that tells your boss you’re unhappy: why mental health wearab
+[publication 14] Position Statement: To Highlight the Impact of Class in Clinical Psych
+[author 2] Professor Deborah Lycett, PhD (CHCT member)
+[publication 15] Behavioural Determinants of Dietary Self‐Management in Chronic Kidney 
+[publication 16] Changes in binge eating symptoms following an online community-based u
+[publication 17] Dietetic Management of Hyperkalemia in Chronic Kidney Disease: An Inte
+[author 3] Andy Turner (CHCT member)
+[publication 18] A novel digital intervention to support mental and sexual wellbeing af
+[publication 19] Using a Co-Designed Digital Self-Management Program to Prepare Patient
+[publication 20] Feasibility and preliminary findings of the digital self-management pr
+[author 4] Maxine Whelan (CHCT member)
+[publication 21] Paying SPECIAL consideration to the digital sharing of information dur
+[publication 22] Are COPD self-management mobile applications effective? A systematic r
+[publication 23] To what extent can screening for hypertension using acute in-hospital 
+[publication 24] Examining the Use of Glucose and Physical Activity Self-Monitoring Tec
+[publication 25] Mood monitoring over one year for people with chronic obstructive pulm
+[author 5] Nikki Holliday (CHCT member)
+[publication 26] Co-Creating a Digital Resource to Support Smartwatch Use in COPD Self-
+[publication 27] Exercise rehabilitation for people with postural tachycardia syndrome 
+[publication 28] Human-centred Artificial Intelligence: Pilot design of a Virtual Patie
+[publication 29] The Potential for Smart Glasses to Transform Facial Palsy Therapy Glob
+[author 6] Michael Duncan (CHCT member)
+[publication 30] Acute resistance exercise load modulates brain haemodynamics, working 
+[publication 31] A parent-led gamified stability skills intervention enhances stability
+[publication 32] Associations of Parental Physical Activity and Physical Fitness With M
+[publication 33] Building From a Stable Foundation? Understanding Stability Skill Profi
+[author 7] Gemma Pearce (CHCT member)
+[publication 34] Stakeholder experiences of rehabilitation for adults with complex frac
+[publication 35] Co-production and validation of an online resource to support the diag
+[publication 36] Supportive self-management in postural orthostatic tachycardia syndrom
+[publication 37] Understanding the experiences of people who have Postural Orthostatic 
+[author 8] Petra Wark (CHCT member)
+[publication 38] Exploring Proof of Concept for a Novel Web-Based Self-Management Suppo
+[publication 39] Towards Evidence-Based Vital Sign Reference Ranges: Centile Charts fro
+[publication 40] A Hybrid Physics-Informed Neural Network: SEIRD Model for Forecasting 
+[publication 41] A Novel Framework to Assess Clinical Information in Digital Health Tec
+[publication 42] Protocol for an eDelphi study to identify consensus on policy metrics 
+[author 9] Professor for Nursing Practice Liz Deutsch (CHCT member)
+[publication 43] 30-day readmission risk after hip fracture: a qualitative study in the
+[publication 44] Evaluation of the Professional Nurse Advocate’s Role in Quality Improv
+[publication 45] Exploring staff experiences and perceptions of patient-perpetrated vio
+[publication 46] Policies, Procedures and Guidelines for Criteria-led Discharge: A Scop
+[publication 47] Qualitative Analysis, Framework and Interpretation of  Large Qualitati
+[author 10] Emma Claire Brangwin (CHCT member)
+[publication 48] Development of a Survey Tool to Demonstrate Opportunities and Characte
+[publication 49] Policies, Procedures and Guidelines for Criteria-led Discharge: A Scop
+[publication 50] An Examination of Policies Underpinning Implementation of Criteria Led
+[publication 51] Criteria Led Discharge: Understanding the Behaviours for Successful Im
+[author 11] David McWilliams (CHCT member)
+[publication 52] Defining a diaphragm-focused and patient-acceptable inspiratory muscle
+[publication 53] Exploring the training, implementation and utilisation experiences of 
+[publication 54] Key principles for rehabilitation of critically ill patients with obes
+[publication 55] Learning Together: A review of the quality of care provided to adults 
+[author 12] Sally Pezaro (CHCT member)
+[publication 56] Management of childbearing with hypermobile Ehlers-Danlos syndrome and
+[publication 57] Characteristics of strong midwifery leaders and enablers of strong mid
+[publication 58] Gender-inclusive language in midwifery and perinatal services: A guide
+[publication 59] Perinatal Care For Trans And Non-Binary People Birthing In Heteronorma
+[publication 60] Defining 'Research Inspired Teaching' and Introducing a Research Inspi
+[author 13] Eleanor Lutman-White (CHCT member)
+[publication 61] Collectively Committing to ‘What Is Interesting’ in Qualitative Resear
+[publication 62] A mixed methods evaluation of a facilitated research career pathway fo
+[publication 63] QUALI-FIND: QUALItative Analysis, Framework and INterpretation of Data
+[publication 64] West Midlands Sexual Assault and Abuse Mental Health Needs Assessment:
+[author 14] Dana Sammut (CHCT member)
+[publication 65] Mapping the situation of unaccompanied and separated children in Greec
+[publication 66] Response, Engagement and Support aftEr violence aT work (RESET)
+[publication 67] What happens after violence and abuse from patients?
+[publication 68] Exploring post-event strategies for workplace violence affecting hospi
+[author 15] Lorna O'Doherty (CHCT member)
+[publication 69] Evaluation of The Green House  Whole Family Support Model
+[publication 70] Health Outcomes in Migrant Survivors of Sexual Violence and Abuse
+[author 16] Juliana Samson (CHCT member)
+[publication 71] The Current Uses of Haptic-Enabled Extended Reality Technologies for D
+[publication 72] Rethinking Digital Healthcare Education for Frailty
+[publication 73] Virtual Simulated Placements in Healthcare Education: Scoping Review
+[crawl] request budget (90) reached; 1 publications and 25 authors were still queued and were not visited this run.
+
+[publications] 73 discovered, 72 with a confirmed CHCT co-author (kept)
+[members] 16 confirmed CHCT members of 16 author profiles checked
+
+=== Crawl summary ===
+{
+  "timestamp": "2026-08-22T07:19:36+00:00",
+  "crawled": 72,
+  "added": 72,
+  "updated": 0,
+  "total_in_store": 72,
+  "members": 16
+}
+[index] {'added': 72, 'removed': 0, 'total': 72, 'vocabulary': 2604}
+
+=== Index ===
+{
+  "documents": 72,
+  "vocabulary": 2604,
+  "postings": 7554,
+  "built_at": "2026-08-22T07:19:37+00:00"
+}
